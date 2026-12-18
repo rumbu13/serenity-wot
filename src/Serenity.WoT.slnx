@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="../tests/Serenity.WoT.Tests/Serenity.WoT.Tests.csproj" />
-  <Project Path="Serenity.WoT/Serenity.WoT.csproj" />
-  <Properties Name="SolutionProperties">
-    <Property Name="WorkspaceFolder" Value=".." />
-  </Properties>
-</Solution>

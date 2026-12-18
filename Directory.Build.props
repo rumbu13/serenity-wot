@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Rumbu</Authors>
+    <IsPackable>false</IsPackable>   <!-- opt in per project -->
+  </PropertyGroup>
+
+  <!-- After "Pack" in Release: push to the homelab feed -->
+  <Target Name="PushToHomelab" AfterTargets="Pack"
+          Condition="'$(Configuration)' == 'Release' and '$(IsPackable)' == 'true' and '$(NUGET_HOMELAB_KEY)' != ''">
+    <Exec Command="dotnet nuget push &quot;$(PackageOutputPath)$(PackageId).$(PackageVersion).nupkg&quot; -s nuget.rumbu.ro -k $(NUGET_HOMELAB_KEY) --skip-duplicate" />
+  </Target>
+</Project>

@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>W3C WoT TD 2.0 — Homelab Thing Description Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            brand: {
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars & transitions for a crisp inspector feel */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+    .drop-zone-active {
+      outline: 2px dashed #6366f1;
+      outline-offset: -2px;
+      background-color: rgba(99, 102, 241, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Top Navigation & Action Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800/80 dark:bg-slate-900/90">
+    <div class="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/30">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-semibold tracking-tight sm:text-lg">WoT TD 2.0 Thing Report</h1>
+            <span class="rounded-md bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+              HomeWot.Td20
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Interactive Thing Description browser, relationship graph &amp; schema inspector
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleLoader" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-indigo-500 active:scale-[0.99] transition">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Load / Paste JSON
+        </button>
+
+        <button id="btnLoadSample" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80 transition">
+          Reset Sample
+        </button>
+
+        <button id="btnExportJson" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80 transition">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Export JSON
+        </button>
+
+        <button id="btnThemeToggle" type="button" aria-label="Toggle color theme"
+          class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/80 transition">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="iconSun" class="hidden h-4 w-4 dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="iconMoon" class="block h-4 w-4 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-screen-2xl px-4 py-5 sm:px-6">
+    <!-- Collapsible JSON Input / File Drop Panel -->
+    <section id="loaderPanel" class="mb-6 hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Import Thing Descriptions JSON</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Paste a JSON array of Things (<code class="font-mono">[ {...}, {...} ]</code>), a single Thing object, or a wrapper (<code class="font-mono">{ "things": [...] }</code>), or drop a <code class="font-mono">.json</code> file.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+            </svg>
+            Choose .json File
+            <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btnFormatJson" type="button"
+            class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition">
+            Format
+          </button>
+          <button id="btnCloseLoader" type="button"
+            class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div id="dropZone" class="rounded-xl border border-slate-300 dark:border-slate-700 transition">
+        <textarea id="jsonInputArea" rows="10" spellcheck="false"
+          placeholder="[ { &quot;title&quot;: &quot;My Thing&quot;, ... } ]"
+          class="block w-full rounded-xl bg-slate-50/70 p-3.5 font-mono text-xs leading-relaxed text-slate-800 focus:outline-none dark:bg-slate-950/80 dark:text-slate-200"></textarea>
+      </div>
+
+      <div id="loaderError" class="mt-3 hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-600 dark:text-rose-300"></div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>Quick presets:</span>
+          <button type="button" data-preset="homelab" class="preset-btn rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+            Homelab Full (6 Things)
+          </button>
+          <button type="button" data-preset="minimal" class="preset-btn rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+            Minimal Array (2 Things)
+          </button>
+        </div>
+        <button id="btnApplyJson" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 transition">
+          Apply Thing Descriptions
+        </button>
+      </div>
+    </section>
+
+    <!-- Summary KPI Bar -->
+    <section id="kpiBar" class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"></section>
+
+    <!-- Search, Facet Filters & View Controls -->
+    <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input id="searchInput" type="text"
+            placeholder="Search by title, localized titles, id, @type, properties, actions, events, links, or extensions... (press /)"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/70 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-950" />
+          <button id="btnClearSearch" type="button" title="Clear search"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Sort & View Mode -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span>Sort:</span>
+            <select id="sortSelect"
+              class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <option value="title-asc">Title (A → Z)</option>
+              <option value="title-desc">Title (Z → A)</option>
+              <option value="affordances-desc">Most Affordances</option>
+              <option value="source-asc">Source / Tag</option>
+              <option value="id-asc">Thing ID</option>
+            </select>
+          </label>
+
+          <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            <button id="viewGridBtn" type="button" title="Card Grid View"
+              class="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              Grid
+            </button>
+            <button id="viewTableBtn" type="button" title="Compact Table View"
+              class="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              List
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Facet Filter Row -->
+      <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Filters:</span>
+
+        <select id="filterSource"
+          class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+          <option value="">All Sources (homelab:source)</option>
+        </select>
+
+        <select id="filterSecurity"
+          class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+          <option value="">All Security Schemes</option>
+        </select>
+
+        <select id="filterSemanticType"
+          class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+          <option value="">All @types</option>
+        </select>
+
+        <button type="button" data-cap-filter="properties"
+          class="cap-chip rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 transition">
+          Has Properties
+        </button>
+        <button type="button" data-cap-filter="actions"
+          class="cap-chip rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 transition">
+          Has Actions
+        </button>
+        <button type="button" data-cap-filter="events"
+          class="cap-chip rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 transition">
+          Has Events
+        </button>
+        <button type="button" data-cap-filter="links"
+          class="cap-chip rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 transition">
+          Has Links
+        </button>
+
+        <button id="btnResetFilters" type="button"
+          class="hidden ml-auto text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
+          Reset filters
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Split Area: Things List/Grid + Inspector Pane -->
+    <div class="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start">
+      <!-- Left / Main Catalogue Column -->
+      <div id="catalogueColumn" class="xl:col-span-7">
+        <div class="mb-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="resultsCount">Showing 0 Things</span>
+          <span>Click any Thing to inspect affordances, schemas &amp; relationships</span>
+        </div>
+
+        <div id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+          <p class="text-sm font-medium text-slate-700 dark:text-slate-300">No Thing Descriptions match your current search or filters.</p>
+          <button id="btnEmptyReset" type="button"
+            class="mt-3 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition">
+            Clear Search &amp; Filters
+          </button>
+        </div>
+
+        <div id="thingsGrid" class="grid grid-cols-1 gap-3.5 md:grid-cols-2"></div>
+
+        <div id="thingsTableWrap" class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                <th class="py-3 px-4">Thing</th>
+                <th class="py-3 px-3">Source</th>
+                <th class="py-3 px-3">Security</th>
+                <th class="py-3 px-3 text-center">P / A / E</th>
+                <th class="py-3 px-3 text-center">Links</th>
+              </tr>
+            </thead>
+            <tbody id="thingsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right / Inspector Column -->
+      <aside id="inspectorColumn" class="xl:col-span-5 xl:sticky xl:top-20">
+        <div id="inspectorCard" class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+          <!-- Populated dynamically -->
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-2 opacity-0 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg border border-slate-700/80 dark:bg-indigo-600 transition-all duration-200"></div>
+
+  <script>
+    // =========================================================================
+    // 1. SAMPLE DATA (Matches HomeWot.Td20 C# 15 / TD 2.0 model)
+    // =========================================================================
+    const SAMPLE_HOMELAB_THINGS = [
+      {
+        "@context": ["https://www.w3.org/2022/wot/td/v2"],
+        "@type": ["homelab:HypervisorNode"],
+        "id": "urn:homelab:proxmox:node:pve1",
+        "title": "Proxmox Node PVE1",
+        "titles": { "en": "Proxmox Node PVE1", "ro": "Nod Proxmox PVE1" },
+        "description": "Primary homelab hypervisor hosting VMs and LXC containers.",
+        "base": "https://proxmox.home.lan:8006/api2/json/nodes/pve1/",
+        "version": { "instance": "8.2.4", "model": "homelab.proxmox.node.v1" },
+        "created": "2026-01-10T08:00:00Z",
+        "securityDefinitions": {
+          "proxmox_api_token": {
+            "scheme": "apikey",
+            "in": "header",
+            "name": "Authorization",
+            "description": "PVEAPIToken header"
+          }
+        },
+        "security": ["proxmox_api_token"],
+        "properties": {
+          "loadAverage1m": {
+            "type": "number",
+            "title": "Load Average (1m)",
+            "readOnly": true,
+            "observable": true,
+            "forms": [{ "href": "status", "contentType": "application/json", "op": ["readproperty", "observeproperty"] }]
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "title": "Uptime",
+            "unit": "s",
+            "readOnly": true,
+            "forms": [{ "href": "status", "contentType": "application/json", "op": ["readproperty"] }]
+          }
+        },
+        "actions": {},
+        "events": {},
+        "links": [
+          { "href": "urn:homelab:proxmox:pve1:qemu:104", "rel": "homelab:hosts", "type": "application/td+json" },
+          { "href": "https://proxmox.home.lan:8006/#v1:0:node/pve1", "rel": "service-doc", "type": "text/html" }
+        ],
+        "homelab:source": "proxmox",
+        "homelab:node": "pve1"
+      },
+      {
+        "@context": ["https://www.w3.org/2022/wot/td/v2"],
+        "@type": ["homelab:VirtualMachine"],
+        "id": "urn:homelab:proxmox:pve1:qemu:104",
+        "title": "HomeAssistant-VM (PVE1)",
+        "titles": { "en": "HomeAssistant-VM (PVE1)" },
+        "description": "QEMU virtual machine 104 running Home Assistant OS.",
+        "base": "https://proxmox.home.lan:8006/api2/json/nodes/pve1/qemu/104/",
+        "version": { "instance": "1.4.0", "model": "homelab.proxmox.vm.v1" },
+        "securityDefinitions": {
+          "proxmox_api_token": {
+            "scheme": "apikey",
+            "in": "header",
+            "name": "Authorization"
+          }
+        },
+        "security": ["proxmox_api_token"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "VM Status",
+            "readOnly": true,
+            "observable": true,
+            "enum": ["Running", "Stopped", "Paused"],
+            "default": "Running",
+            "forms": [{ "href": "status/current", "contentType": "application/json", "op": ["readproperty", "observeproperty"] }]
+          },
+          "cpuUsage": {
+            "type": "number",
+            "title": "CPU Utilization",
+            "unit": "%",
+            "readOnly": true,
+            "observable": true,
+            "forms": [{ "href": "status/current", "contentType": "application/json", "op": ["readproperty", "observeproperty"] }]
+          },
+          "memoryBytes": {
+            "type": "integer",
+            "title": "Allocated Memory",
+            "unit": "byte",
+            "readOnly": true,
+            "forms": [{ "href": "status/current", "contentType": "application/json", "op": ["readproperty"] }]
+          }
+        },
+        "actions": {
+          "start": {
+            "title": "Start VM",
+            "description": "Starts the virtual machine",
+            "safe": false,
+            "idempotent": false,
+            "output": { "type": "string", "description": "Proxmox UPID task identifier" },
+            "forms": [{ "href": "status/start", "contentType": "application/json", "op": ["invokeaction"] }]
+          },
+          "shutdown": {
+            "title": "Graceful Shutdown",
+            "description": "Sends ACPI shutdown signal to guest OS",
+            "safe": false,
+            "idempotent": false,
+            "input": {
+              "type": "object",
+              "properties": {
+                "timeoutSeconds": { "type": "integer", "title": "Timeout (s)", "default": 60 }
+              }
+            },
+            "forms": [{ "href": "status/shutdown", "contentType": "application/json", "op": ["invokeaction"] }]
+          }
+        },
+        "events": {},
+        "links": [
+          { "href": "urn:homelab:proxmox:node:pve1", "rel": "homelab:hostedOn", "type": "application/td+json" },
+          { "href": "urn:homelab:ha:instance:main", "rel": "homelab:controls", "type": "application/td+json" }
+        ],
+        "homelab:source": "proxmox",
+        "homelab:node": "pve1",
+        "homelab:vmid": 104
+      },
+      {
+        "@context": ["https://www.w3.org/2022/wot/td/v2"],
+        "@type": ["homelab:Controller"],
+        "id": "urn:homelab:ha:instance:main",
+        "title": "Home Assistant (Main)",
+        "titles": { "en": "Home Assistant", "ro": "Asistent Acasă" },
+        "description": "Central smart home automation hub.",
+        "base": "http://ha.home.lan:8123/",
+        "securityDefinitions": {
+          "ha_bearer": {
+            "scheme": "bearer",
+            "format": "jwt",
+            "description": "Home Assistant Long-Lived Access Token"
+          }
+        },
+        "security": ["ha_bearer"],
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Core Version",
+            "readOnly": true,
+            "forms": [{ "href": "api/config", "contentType": "application/json", "op": ["readproperty"] }]
+          }
+        },
+        "actions": {
+          "restartCore": {
+            "title": "Restart Home Assistant",
+            "safe": false,
+            "idempotent": false,
+            "forms": [{ "href": "api/services/homeassistant/restart", "contentType": "application/json", "op": ["invokeaction"] }]
+          }
+        },
+        "events": {
+          "stateChanged": {
+            "title": "State Changed",
+            "data": {
+              "type": "object",
+              "required": ["entityId"],
+              "properties": {
+                "entityId": { "type": "string" },
+                "brightness": { "type": "integer", "minimum": 0, "maximum": 255 }
+              }
+            },
+            "forms": [{ "href": "api/events/state_changed", "contentType": "application/json", "subprotocol": "sse", "op": ["subscribeevent"] }]
+          }
+        },
+        "links": [
+          { "href": "urn:homelab:proxmox:pve1:qemu:104", "rel": "homelab:hostedOn", "type": "application/td+json" },
+          { "href": "urn:homelab:ha:entity:sensor.living_room_temperature", "rel": "homelab:controls", "type": "application/td+json" },
+          { "href": "urn:homelab:ha:entity:light.desk_lamp", "rel": "homelab:controls", "type": "application/td+json" }
+        ],
+        "homelab:source": "home_assistant"
+      },
+      {
+        "@context": ["https://www.w3.org/2022/wot/td/v2"],
+        "@type": ["saref:TemperatureSensor"],
+        "id": "urn:homelab:ha:entity:sensor.living_room_temperature",
+        "title": "Living Room Temperature",
+        "titles": { "en": "Living Room Temperature", "ro": "Temperatură Living" },
+        "description": "Ambient temperature sensor in the living room.",
+        "base": "http://ha.home.lan:8123/api/states/sensor.living_room_temperature",
+        "securityDefinitions": {
+          "ha_bearer": { "scheme": "bearer", "format": "jwt" }
+        },
+        "security": ["ha_bearer"],
+        "properties": {
+          "temperature": {
+            "type": "number",
+            "title": "Temperature",
+            "unit": "°C",
+            "readOnly": true,
+            "observable": true,
+            "forms": [{ "href": "", "contentType": "application/json", "op": ["readproperty", "observeproperty"] }]
+          }
+        },
+        "actions": {},
+        "events": {},
+        "links": [
+          { "href": "urn:homelab:ha:instance:main", "rel": "homelab:controlledBy", "type": "application/td+json" }
+        ],
+        "homelab:source": "home_assistant",
+        "homelab:entityId": "sensor.living_room_temperature"
+      },
+      {
+        "@context": ["https://www.w3.org/2022/wot/td/v2"],
+        "@type": ["saref:Light"],
+        "id": "urn:homelab:ha:entity:light.desk_lamp",
+        "title": "Desk Lamp",
+        "description": "Dimmable desk lamp with power telemetry.",
+        "base": "http://ha.home.lan:8123/",
+        "securityDefinitions": {
+          "ha_bearer": { "scheme": "bearer", "format": "jwt" }
+        },
+        "security": ["ha_bearer"],
+        "properties": {
+          "powerWatts": {
+            "type": "number",
+            "title": "Power Draw",
+            "unit": "W",
+            "readOnly": true,
+            "observable": true,
+            "forms": [{ "href": "api/states/sensor.desk_lamp_power", "contentType": "application/json", "op": ["readproperty", "observeproperty"] }]
+          },
+          "brightness": {
+            "type": "integer",
+            "title": "Brightness",
+            "unit": "%",
+            "readOnly": false,
+            "observable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "forms": [{ "href": "api/states/light.desk_lamp", "contentType": "application/json", "op": ["readproperty", "writeproperty", "observeproperty"] }]
+          }
+        },
+        "actions": {
+          "setBrightness": {
+            "title": "Set Brightness",
+            "description": "Sets lamp brightness with optional transition",
+            "safe": false,
+            "idempotent": true,
+            "input": {
+              "type": "object",
+              "required": ["brightness"],
+              "properties": {
+                "brightness": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "transitionSeconds": { "type": "number", "minimum": 0 }
+              }
+            },
+            "forms": [{ "href": "api/services/light/turn_on", "contentType": "application/json", "op": ["invokeaction"] }]
+          }
+        },
+        "events": {},
+        "links": [
+          { "href": "urn:homelab:ha:instance:main", "rel": "homelab:controlledBy", "type": "application/td+json" }
+        ],
+        "homelab:source": "home_assistant",
+        "homelab:entityId": "light.desk_lamp"
+      },
+      {
+        "@context": ["https://www.w3.org/2022/wot/td/v2"],
+        "@type": ["homelab:NetworkGateway"],
+        "id": "urn:homelab:unifi:udm-pro",
+        "title": "UniFi Dream Machine Gateway",
+        "description": "Network router, firewall, and switch controller.",
+        "base": "https://unifi.home.lan/proxy/network/api/s/default/",
+        "securityDefinitions": {
+          "unifi_key": {
+            "scheme": "apikey",
+            "in": "header",
+            "name": "X-API-Key"
+          }
+        },
+        "security": ["unifi_key"],
+        "properties": {
+          "wanLatencyMs": {
+            "type": "number",
+            "title": "WAN Latency",
+            "unit": "ms",
+            "readOnly": true,
+            "observable": true,
+            "forms": [{ "href": "stat/health", "contentType": "application/json", "op": ["readproperty", "observeproperty"] }]
+          }
+        },
+        "actions": {
+          "cycleSwitchPort": {
+            "title": "Cycle Switch Port",
+            "description": "Power-cycles a PoE/switch port by MAC and port index",
+            "safe": false,
+            "idempotent": false,
+            "uriVariables": {
+              "deviceMac": { "type": "string", "title": "Device MAC" },
+              "portIdx": { "type": "integer", "title": "Port Index", "minimum": 1 }
+            },
+            "forms": [{ "href": "rest/device/{deviceMac}/port/{portIdx}/cycle", "contentType": "application/json", "op": ["invokeaction"] }]
+          }
+        },
+        "events": {
+          "clientConnected": {
+            "title": "Client Connected",
+            "data": { "type": "string", "description": "Connected client MAC address" },
+            "forms": [{ "href": "events/client-connected", "contentType": "application/json", "op": ["subscribeevent"] }]
+          }
+        },
+        "links": [
+          { "href": "https://unifi.home.lan/network", "rel": "service-doc", "type": "text/html" }
+        ],
+        "homelab:source": "unifi",
+        "homelab:controller": "unifi-network"
+      }
+    ];
+
+    const MINIMAL_SAMPLE_THINGS = [
+      SAMPLE_HOMELAB_THINGS[3],
+      SAMPLE_HOMELAB_THINGS[5]
+    ];
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const state = {
+      things: [...SAMPLE_HOMELAB_THINGS],
+      search: '',
+      source: '',
+      security: '',
+      semanticType: '',
+      caps: new Set(), // 'properties', 'actions', 'events', 'links'
+      sort: 'title-asc',
+      viewMode: 'grid', // 'grid' | 'table'
+      selectedId: SAMPLE_HOMELAB_THINGS[1].id,
+      inspectorTab: 'overview' // 'overview' | 'properties' | 'actions' | 'events' | 'links' | 'json'
+    };
+
+    // =========================================================================
+    // 3. HELPERS (Normalization, URI Variable Check, Relationships, Search)
+    // =========================================================================
+    function asArray(val) {
+      if (val === null || val === undefined) return [];
+      return Array.isArray(val) ? val : [val];
+    }
+
+    function getThingKey(thing, index) {
+      return thing.id ? String(thing.id) : `__idx_${index}`;
+    }
+
+    function getSource(thing) {
+      const s = thing['homelab:source'] ?? thing.extensionData?.['homelab:source'] ?? '';
+      return typeof s === 'string' ? s : String(s || '');
+    }
+
+    function getExtensionEntries(thing) {
+      const entries = [];
+      if (thing.extensionData && typeof thing.extensionData === 'object') {
+        for (const [k, v] of Object.entries(thing.extensionData)) {
+          entries.push([k, v]);
+        }
+      }
+      // Also capture top-level custom keys like "homelab:*" that might sit on raw JSON
+      const knownKeys = new Set([
+        '@context', '@type', 'id', 'title', 'titles', 'description', 'descriptions',
+        'base', 'version', 'created', 'modified', 'support', 'securityDefinitions',
+        'security', 'properties', 'actions', 'events', 'links', 'forms', 'extensionData'
+      ]);
+      for (const [k, v] of Object.entries(thing)) {
+        if (!knownKeys.has(k) && !entries.some(([ek]) => ek === k)) {
+          entries.push([k, v]);
+        }
+      }
+      return entries;
+    }
+
+    function countAffordances(thing) {
+      const p = thing.properties ? Object.keys(thing.properties).length : 0;
+      const a = thing.actions ? Object.keys(thing.actions).length : 0;
+      const e = thing.events ? Object.keys(thing.events).length : 0;
+      return { p, a, e, total: p + a + e };
+    }
+
+    // Extract {var} names from Form.href (handles RFC 6570 prefixes like +, #, ., /, ;, ?, & and comma lists)
+    function findUnboundUriVariables(affordance) {
+      const declared = new Set(Object.keys(affordance.uriVariables || {}));
+      const missing = new Set();
+      for (const form of asArray(affordance.forms)) {
+        const href = String(form?.href || '');
+        const regex = /\{([^}]+)\}/g;
+        let match;
+        while ((match = regex.exec(href)) !== null) {
+          let inner = match[1].trim();
+          if (/^[+#./;?&]/.test(inner)) {
+            inner = inner.slice(1);
+          }
+          for (const part of inner.split(',')) {
+            const name = part.trim().replace(/\*$/, '');
+            if (name && !declared.has(name)) {
+              missing.add(name);
+            }
+          }
+        }
+      }
+      return [...missing];
+    }
+
+    function buildThingIndex(things) {
+      const safeThings = Array.isArray(things) ? things : [];
+      const byId = new Map();
+      const allItems = safeThings.map((t, idx) => {
+        const key = getThingKey(t, idx);
+        const item = { thing: t, key, index: idx };
+        if (t && t.id) byId.set(String(t.id), item);
+        return item;
+      });
+      return { items: allItems, allItems, byId };
+    }
+
+    function getRelationshipsFor(item, allItems, byId) {
+      const outgoing = asArray(item.thing.links).map((link) => {
+        const href = String(link?.href || '');
+        const target = byId.get(href) || null;
+        return {
+          rel: link?.rel || 'link',
+          href,
+          type: link?.type || null,
+          target
+        };
+      });
+
+      const incoming = [];
+      for (const other of allItems) {
+        if (other.key === item.key) continue;
+        for (const link of asArray(other.thing.links)) {
+          const href = String(link?.href || '');
+          if (item.thing.id && href === String(item.thing.id)) {
+            incoming.push({
+              rel: link?.rel || 'link',
+              source: other
+            });
+          }
+        }
+      }
+
+      return { outgoing, incoming };
+    }
+
+    function matchesSearch(thing, query) {
+      if (!query) return true;
+      const q = query.toLowerCase();
+      const hay = [
+        thing.title,
+        thing.id,
+        thing.description,
+        ...asArray(thing['@type']),
+        ...Object.values(thing.titles || {}),
+        ...Object.values(thing.descriptions || {}),
+        ...Object.keys(thing.properties || {}),
+        ...Object.keys(thing.actions || {}),
+        ...Object.keys(thing.events || {}),
+        ...asArray(thing.links).flatMap((l) => [l?.rel, l?.href, l?.type]),
+        ...getExtensionEntries(thing).flatMap(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return hay.includes(q);
+    }
+
+    function getFilteredAndSortedThings() {
+      const { items, byId } = buildThingIndex(state.things);
+
+      const filtered = items.filter(({ thing }) => {
+        if (!matchesSearch(thing, state.search.trim())) return false;
+
+        if (state.source && getSource(thing) !== state.source) return false;
+
+        if (state.security) {
+          const secList = asArray(thing.security);
+          const defSchemes = Object.values(thing.securityDefinitions || {}).map((s) => s?.scheme).filter(Boolean);
+          const matchesSec = secList.includes(state.security) || defSchemes.includes(state.security);
+          if (!matchesSec) return false;
+        }
+
+        if (state.semanticType) {
+          const types = asArray(thing['@type']);
+          if (!types.includes(state.semanticType)) return false;
+        }
+
+        const counts = countAffordances(thing);
+        const linkCount = asArray(thing.links).length;
+        for (const cap of state.caps) {
+          if (cap === 'properties' && counts.p === 0) return false;
+          if (cap === 'actions' && counts.a === 0) return false;
+          if (cap === 'events' && counts.e === 0) return false;
+          if (cap === 'links' && linkCount === 0) return false;
+        }
+
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        switch (state.sort) {
+          case 'title-desc':
+            return String(b.thing.title || '').localeCompare(String(a.thing.title || ''));
+          case 'affordances-desc':
+            return countAffordances(b.thing).total - countAffordances(a.thing).total ||
+                   String(a.thing.title || '').localeCompare(String(b.thing.title || ''));
+          case 'source-asc':
+            return getSource(a.thing).localeCompare(getSource(b.thing)) ||
+                   String(a.thing.title || '').localeCompare(String(b.thing.title || ''));
+          case 'id-asc':
+            return String(a.thing.id || '').localeCompare(String(b.thing.id || ''));
+          case 'title-asc':
+          default:
+            return String(a.thing.title || '').localeCompare(String(b.thing.title || ''));
+        }
+      });
+
+      return { filtered, allItems: items, byId };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function renderKpis() {
+      const totalThings = state.things.length;
+      let totalProps = 0, totalActions = 0, totalEvents = 0, totalLinks = 0;
+      const sources = new Set();
+      const types = new Set();
+
+      for (const t of state.things) {
+        const c = countAffordances(t);
+        totalProps += c.p;
+        totalActions += c.a;
+        totalEvents += c.e;
+        totalLinks += asArray(t.links).length;
+        const src = getSource(t);
+        if (src) sources.add(src);
+        for (const tp of asArray(t['@type'])) types.add(tp);
+      }
+
+      const cards = [
+        { label: 'Things', value: totalThings, accent: 'text-indigo-600 dark:text-indigo-400' },
+        { label: 'Properties', value: totalProps, accent: 'text-emerald-600 dark:text-emerald-400' },
+        { label: 'Actions', value: totalActions, accent: 'text-amber-600 dark:text-amber-400' },
+        { label: 'Events', value: totalEvents, accent: 'text-sky-600 dark:text-sky-400' },
+        { label: 'Sources', value: sources.size, accent: 'text-purple-600 dark:text-purple-400' },
+        { label: 'Links', value: totalLinks, accent: 'text-slate-600 dark:text-slate-300' }
+      ];
+
+      document.getElementById('kpiBar').innerHTML = cards.map((c) => `
+        <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">${escapeHtml(c.label)}</div>
+          <div class="mt-1 text-xl font-bold tabular-nums ${c.accent}">${c.value}</div>
+        </div>
+      `).join('');
+    }
+
+    function syncFacetOptions() {
+      const sourceSel = document.getElementById('filterSource');
+      const secSel = document.getElementById('filterSecurity');
+      const typeSel = document.getElementById('filterSemanticType');
+
+      const sources = new Set();
+      const securities = new Set();
+      const types = new Set();
+
+      for (const t of state.things) {
+        const src = getSource(t);
+        if (src) sources.add(src);
+        for (const s of asArray(t.security)) securities.add(s);
+        for (const def of Object.values(t.securityDefinitions || {})) {
+          if (def?.scheme) securities.add(def.scheme);
+        }
+        for (const tp of asArray(t['@type'])) types.add(tp);
+      }
+
+      const curSource = state.source;
+      sourceSel.innerHTML = `<option value="">All Sources (homelab:source)</option>` +
+        [...sources].sort().map((s) => `<option value="${escapeHtml(s)}" ${s === curSource ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+      const curSec = state.security;
+      secSel.innerHTML = `<option value="">All Security Schemes</option>` +
+        [...securities].sort().map((s) => `<option value="${escapeHtml(s)}" ${s === curSec ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+      const curType = state.semanticType;
+      typeSel.innerHTML = `<option value="">All @types</option>` +
+        [...types].sort().map((tp) => `<option value="${escapeHtml(tp)}" ${tp === curType ? 'selected' : ''}>${escapeHtml(tp)}</option>`).join('');
+
+      document.querySelectorAll('.cap-chip').forEach((btn) => {
+        const cap = btn.dataset.capFilter;
+        const active = state.caps.has(cap);
+        btn.className = active
+          ? 'cap-chip rounded-lg border border-indigo-500 bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm transition'
+          : 'cap-chip rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 transition';
+      });
+
+      const hasAnyFilter = Boolean(state.search.trim() || state.source || state.security || state.semanticType || state.caps.size > 0);
+      document.getElementById('btnResetFilters').classList.toggle('hidden', !hasAnyFilter);
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !state.search);
+    }
+
+    function renderCatalogue() {
+      const { filtered, allItems, byId } = getFilteredAndSortedThings();
+
+      document.getElementById('resultsCount').textContent =
+        `Showing ${filtered.length} of ${allItems.length} Thing${allItems.length === 1 ? '' : 's'}`;
+
+      const emptyEl = document.getElementById('emptyState');
+      const gridEl = document.getElementById('thingsGrid');
+      const tableWrapEl = document.getElementById('thingsTableWrap');
+      const tableBodyEl = document.getElementById('thingsTableBody');
+
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+        gridEl.classList.add('hidden');
+        tableWrapEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      // Ensure selectedId points to something if possible
+      if (!filtered.some((x) => x.key === state.selectedId) && filtered.length > 0) {
+        // Keep current selection even if filtered out unless none selected
+        if (!state.selectedId) state.selectedId = filtered[0].key;
+      }
+
+      if (state.viewMode === 'grid') {
+        gridEl.classList.remove('hidden');
+        tableWrapEl.classList.add('hidden');
+
+        gridEl.innerHTML = filtered.map(({ thing, key }) => {
+          const isSelected = key === state.selectedId;
+          const counts = countAffordances(thing);
+          const source = getSource(thing);
+          const types = asArray(thing['@type']);
+          const sec = asArray(thing.security);
+          const linkCount = asArray(thing.links).length;
+
+          return `
+            <article data-thing-key="${escapeHtml(key)}"
+              class="thing-card cursor-pointer rounded-2xl border p-4 transition ${
+                isSelected
+                  ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/30'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'
+              }">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${source ? `<span class="rounded-md bg-purple-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-purple-600 dark:text-purple-300 border border-purple-500/20">${escapeHtml(source)}</span>` : ''}
+                    ${types.map((tp) => `<span class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(tp)}</span>`).join('')}
+                  </div>
+                  <h3 class="mt-1.5 truncate text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(thing.title || '(Untitled Thing)')}</h3>
+                  ${thing.id ? `<p class="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(thing.id)}</p>` : ''}
+                </div>
+                <span class="shrink-0 rounded-lg bg-slate-100 px-2 py-1 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  ${sec.length ? escapeHtml(sec.join(', ')) : 'no-sec'}
+                </span>
+              </div>
+
+              ${thing.description ? `<p class="mt-2 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">${escapeHtml(thing.description)}</p>` : ''}
+
+              <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800/80">
+                <div class="flex items-center gap-2 font-mono">
+                  <span class="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300">${counts.p}P</span>
+                  <span class="rounded bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-300">${counts.a}A</span>
+                  <span class="rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-700 dark:text-sky-300">${counts.e}E</span>
+                </div>
+                <span class="text-slate-400">${linkCount} link${linkCount === 1 ? '' : 's'}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } else {
+        gridEl.classList.add('hidden');
+        tableWrapEl.classList.remove('hidden');
+
+        tableBodyEl.innerHTML = filtered.map(({ thing, key }) => {
+          const isSelected = key === state.selectedId;
+          const counts = countAffordances(thing);
+          const source = getSource(thing);
+          const sec = asArray(thing.security);
+          const linkCount = asArray(thing.links).length;
+
+          return `
+            <tr data-thing-key="${escapeHtml(key)}"
+              class="thing-row cursor-pointer transition ${
+                isSelected
+                  ? 'bg-indigo-50/70 dark:bg-indigo-950/40'
+                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+              }">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900 dark:text-white">${escapeHtml(thing.title || '(Untitled)')}</div>
+                ${thing.id ? `<div class="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs">${escapeHtml(thing.id)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 font-mono text-[11px] text-purple-600 dark:text-purple-300">${escapeHtml(source || '—')}</td>
+              <td class="py-3 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">${escapeHtml(sec.join(', ') || '—')}</td>
+              <td class="py-3 px-3 text-center font-mono text-[11px]">
+                <span class="text-emerald-600 dark:text-emerald-400">${counts.p}</span> /
+                <span class="text-amber-600 dark:text-amber-400">${counts.a}</span> /
+                <span class="text-sky-600 dark:text-sky-400">${counts.e}</span>
+              </td>
+              <td class="py-3 px-3 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400">${linkCount}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Selection clicks are handled via event delegation on #catalogueColumn
+    }
+
+    function renderSchemaBadge(schema) {
+      if (!schema || typeof schema !== 'object') return '';
+      const bits = [];
+      if (schema.type) bits.push(`type: ${schema.type}`);
+      if (schema.unit) bits.push(`unit: ${schema.unit}`);
+      if (schema.readOnly === true) bits.push('readOnly');
+      if (schema.writeOnly === true) bits.push('writeOnly');
+      if (schema.observable === true) bits.push('observable');
+      if (schema.minimum !== undefined) bits.push(`min: ${schema.minimum}`);
+      if (schema.maximum !== undefined) bits.push(`max: ${schema.maximum}`);
+      if (schema.minLength !== undefined) bits.push(`minLen: ${schema.minLength}`);
+      if (schema.maxLength !== undefined) bits.push(`maxLen: ${schema.maxLength}`);
+      if (schema.pattern) bits.push(`pattern: ${schema.pattern}`);
+      if (schema.default !== undefined) bits.push(`default: ${JSON.stringify(schema.default)}`);
+      if (schema.const !== undefined) bits.push(`const: ${JSON.stringify(schema.const)}`);
+      if (Array.isArray(schema.enum)) bits.push(`enum: [${schema.enum.join(', ')}]`);
+
+      return bits.map((b) =>
+        `<span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(b)}</span>`
+      ).join(' ');
+    }
+
+    function renderDataSchemaBlock(label, schema) {
+      if (!schema || typeof schema !== 'object') return '';
+      const requiredSet = new Set(asArray(schema.required));
+      const nestedProps = schema.properties && typeof schema.properties === 'object'
+        ? Object.entries(schema.properties)
+        : [];
+
+      return `
+        <div class="mt-2 rounded-lg border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-950/60">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${escapeHtml(label)}</span>
+            ${schema.description ? `<span class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(schema.description)}</span>` : ''}
+          </div>
+          <div class="mt-1.5 flex flex-wrap gap-1">${renderSchemaBadge(schema)}</div>
+          ${nestedProps.length > 0 ? `
+            <div class="mt-2 space-y-1 border-t border-slate-200/70 pt-2 dark:border-slate-800">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Object Fields</div>
+              ${nestedProps.map(([k, ps]) => `
+                <div class="flex flex-wrap items-center justify-between gap-1 rounded bg-white px-2 py-1 text-[11px] dark:bg-slate-900">
+                  <span class="font-mono font-medium text-slate-800 dark:text-slate-200">
+                    ${escapeHtml(k)}${requiredSet.has(k) ? ' <span class="text-rose-500">*</span>' : ''}
+                  </span>
+                  <span class="font-mono text-slate-500 dark:text-slate-400">${escapeHtml(ps?.type || 'any')}${ps?.unit ? ` (${escapeHtml(ps.unit)})` : ''}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderFormsList(affordance) {
+      const forms = asArray(affordance.forms);
+      const unbound = findUnboundUriVariables(affordance);
+
+      return `
+        ${unbound.length > 0 ? `
+          <div class="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+            Unbound URI template variable${unbound.length > 1 ? 's' : ''} in form href: <code class="font-mono font-semibold">${escapeHtml(unbound.join(', '))}</code>
+          </div>
+        ` : ''}
+        <div class="mt-2 space-y-1.5">
+          ${forms.map((f) => {
+            const ops = asArray(f?.op);
+            return `
+              <div class="rounded-lg border border-slate-200/80 bg-slate-50/60 px-2.5 py-1.5 font-mono text-[11px] dark:border-slate-800 dark:bg-slate-950/50">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-medium text-indigo-600 dark:text-indigo-400 break-all">${escapeHtml(f?.href || '')}</span>
+                  <span class="text-slate-400">${escapeHtml(f?.contentType || 'application/json')}${f?.subprotocol ? ` · ${escapeHtml(f.subprotocol)}` : ''}</span>
+                </div>
+                ${ops.length > 0 ? `
+                  <div class="mt-1 flex flex-wrap gap-1">
+                    ${ops.map((op) => `<span class="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] text-indigo-700 dark:text-indigo-300">${escapeHtml(op)}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderInspector() {
+      const container = document.getElementById('inspectorCard');
+      const { allItems, byId } = buildThingIndex(state.things || []);
+      const list = Array.isArray(allItems) ? allItems : [];
+      const selected = list.find((x) => x.key === state.selectedId) || list[0] || null;
+
+      if (!selected) {
+        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">No Thing loaded.</div>`;
+        return;
+      }
+
+      const { thing } = selected;
+      const counts = countAffordances(thing);
+      const { outgoing, incoming } = getRelationshipsFor(selected, allItems, byId);
+      const extEntries = getExtensionEntries(thing);
+      const propEntries = Object.entries(thing.properties || {});
+      const actionEntries = Object.entries(thing.actions || {});
+      const eventEntries = Object.entries(thing.events || {});
+      const secDefs = Object.entries(thing.securityDefinitions || {});
+
+      const tabs = [
+        { id: 'overview', label: 'Overview' },
+        { id: 'properties', label: `Props (${propEntries.length})` },
+        { id: 'actions', label: `Actions (${actionEntries.length})` },
+        { id: 'events', label: `Events (${eventEntries.length})` },
+        { id: 'links', label: `Links (${outgoing.length + incoming.length})` },
+        { id: 'json', label: 'JSON' }
+      ];
+
+      let bodyHtml = '';
+
+      if (state.inspectorTab === 'overview') {
+        bodyHtml = `
+          <div class="space-y-4">
+            ${thing.description ? `<p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">${escapeHtml(thing.description)}</p>` : ''}
+
+            <div class="grid grid-cols-1 gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+              ${thing.base ? `<div><span class="text-slate-400">base:</span> <span class="font-mono break-all">${escapeHtml(thing.base)}</span></div>` : ''}
+              ${thing.version ? `<div><span class="text-slate-400">version:</span> <span class="font-mono">${escapeHtml(thing.version.instance || '')}${thing.version.model ? ` (model: ${escapeHtml(thing.version.model)})` : ''}</span></div>` : ''}
+              ${thing.created ? `<div><span class="text-slate-400">created:</span> <span class="font-mono">${escapeHtml(thing.created)}</span></div>` : ''}
+              ${thing.support ? `<div><span class="text-slate-400">support:</span> <span class="font-mono">${escapeHtml(thing.support)}</span></div>` : ''}
+              <div><span class="text-slate-400">@context:</span> <span class="font-mono">${escapeHtml(asArray(thing['@context']).join(', '))}</span></div>
+            </div>
+
+            ${thing.titles && Object.keys(thing.titles).length > 0 ? `
+              <div>
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Localized Titles</h4>
+                <div class="flex flex-wrap gap-1.5">
+                  ${Object.entries(thing.titles).map(([lang, val]) => `
+                    <span class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-slate-800 dark:bg-slate-950">
+                      <span class="font-mono text-[10px] text-indigo-500">${escapeHtml(lang)}:</span> ${escapeHtml(val)}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div>
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Security</h4>
+              <div class="mb-2 flex flex-wrap gap-1.5">
+                <span class="text-xs text-slate-500 dark:text-slate-400 mr-1">Active:</span>
+                ${asArray(thing.security).map((s) => `<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-300">${escapeHtml(s)}</span>`).join('')}
+              </div>
+              ${secDefs.length > 0 ? `
+                <div class="space-y-1.5">
+                  ${secDefs.map(([name, def]) => `
+                    <div class="rounded-lg border border-slate-200/80 bg-slate-50/60 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                      <div class="flex items-center justify-between">
+                        <span class="font-mono font-semibold">${escapeHtml(name)}</span>
+                        <span class="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] dark:bg-slate-800">${escapeHtml(def?.scheme || 'unknown')}</span>
+                      </div>
+                      ${def?.in || def?.name || def?.format ? `
+                        <div class="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          ${[def.in ? `in=${def.in}` : '', def.name ? `name=${def.name}` : '', def.format ? `format=${def.format}` : ''].filter(Boolean).join(' · ')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            ${extEntries.length > 0 ? `
+              <div>
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Extension Data</h4>
+                <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 space-y-1.5 dark:border-slate-800 dark:bg-slate-950/60">
+                  ${extEntries.map(([k, v]) => `
+                    <div class="flex items-start justify-between gap-2 text-xs">
+                      <span class="font-mono text-purple-600 dark:text-purple-300">${escapeHtml(k)}</span>
+                      <span class="font-mono text-right text-slate-700 dark:text-slate-300 break-all">${escapeHtml(typeof v === 'string' ? v : JSON.stringify(v))}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else if (state.inspectorTab === 'properties') {
+        bodyHtml = propEntries.length === 0
+          ? `<p class="text-xs text-slate-500 dark:text-slate-400">No properties defined on this Thing.</p>`
+          : `<div class="space-y-3">${propEntries.map(([name, prop]) => `
+              <div class="rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">${escapeHtml(name)}</span>
+                  ${prop?.title ? `<span class="text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(prop.title)}</span>` : ''}
+                </div>
+                ${prop?.description ? `<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(prop.description)}</p>` : ''}
+                <div class="mt-2 flex flex-wrap gap-1">${renderSchemaBadge(prop)}</div>
+                ${renderFormsList(prop || {})}
+              </div>
+            `).join('')}</div>`;
+      } else if (state.inspectorTab === 'actions') {
+        bodyHtml = actionEntries.length === 0
+          ? `<p class="text-xs text-slate-500 dark:text-slate-400">No actions defined on this Thing.</p>`
+          : `<div class="space-y-3">${actionEntries.map(([name, act]) => `
+              <div class="rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">${escapeHtml(name)}</span>
+                  <div class="flex gap-1 font-mono text-[10px]">
+                    ${act?.safe !== undefined ? `<span class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">safe=${act.safe}</span>` : ''}
+                    ${act?.idempotent !== undefined ? `<span class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">idempotent=${act.idempotent}</span>` : ''}
+                  </div>
+                </div>
+                ${act?.title ? `<div class="mt-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(act.title)}</div>` : ''}
+                ${act?.description ? `<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(act.description)}</p>` : ''}
+                ${renderDataSchemaBlock('Input Schema', act?.input)}
+                ${renderDataSchemaBlock('Output Schema', act?.output)}
+                ${renderFormsList(act || {})}
+              </div>
+            `).join('')}</div>`;
+      } else if (state.inspectorTab === 'events') {
+        bodyHtml = eventEntries.length === 0
+          ? `<p class="text-xs text-slate-500 dark:text-slate-400">No events defined on this Thing.</p>`
+          : `<div class="space-y-3">${eventEntries.map(([name, ev]) => `
+              <div class="rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-semibold text-sky-600 dark:text-sky-400">${escapeHtml(name)}</span>
+                  ${ev?.title ? `<span class="text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(ev.title)}</span>` : ''}
+                </div>
+                ${ev?.description ? `<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(ev.description)}</p>` : ''}
+                ${renderDataSchemaBlock('Subscription Schema', ev?.subscription)}
+                ${renderDataSchemaBlock('Event Data Schema', ev?.data)}
+                ${renderDataSchemaBlock('Cancellation Schema', ev?.cancellation)}
+                ${renderFormsList(ev || {})}
+              </div>
+            `).join('')}</div>`;
+      } else if (state.inspectorTab === 'links') {
+        bodyHtml = `
+          <div class="space-y-4">
+            <div>
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Outgoing Links (${outgoing.length})</h4>
+              ${outgoing.length === 0
+                ? `<p class="text-xs text-slate-500 dark:text-slate-400">No outgoing links.</p>`
+                : `<div class="space-y-2">${outgoing.map((l) => `
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="rounded bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-600 dark:text-indigo-300">${escapeHtml(l.rel)}</span>
+                        ${l.type ? `<span class="font-mono text-[10px] text-slate-400">${escapeHtml(l.type)}</span>` : ''}
+                      </div>
+                      ${l.target ? `
+                        <button type="button" data-jump-key="${escapeHtml(l.target.key)}"
+                          class="jump-thing-btn mt-1.5 inline-flex items-center gap-1 text-left font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                          <span>→ ${escapeHtml(l.target.title || l.target.key)}</span>
+                        </button>
+                        <div class="font-mono text-[10px] text-slate-400 break-all">${escapeHtml(l.href)}</div>
+                      ` : `
+                        <div class="mt-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 break-all">${escapeHtml(l.href)}</div>
+                      `}
+                    </div>
+                  `).join('')}</div>`
+              }
+            </div>
+
+            <div>
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Referenced By (${incoming.length})</h4>
+              ${incoming.length === 0
+                ? `<p class="text-xs text-slate-500 dark:text-slate-400">No other Things in the loaded set link to this Thing.</p>`
+                : `<div class="space-y-2">${incoming.map((inc) => `
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                      <span class="rounded bg-purple-500/15 px-2 py-0.5 font-mono text-[11px] text-purple-600 dark:text-purple-300">${escapeHtml(inc.rel)}</span>
+                      <button type="button" data-jump-key="${escapeHtml(inc.source.key)}"
+                        class="jump-thing-btn ml-2 font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                        ← ${escapeHtml(inc.source.title || inc.source.key)}
+                      </button>
+                    </div>
+                  `).join('')}</div>`
+              }
+            </div>
+          </div>
+        `;
+      } else if (state.inspectorTab === 'json') {
+        const pretty = JSON.stringify(thing, null, 2);
+        bodyHtml = `
+          <div>
+            <div class="mb-2 flex justify-end">
+              <button id="btnCopyThingJson" type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+                Copy Thing JSON
+              </button>
+            </div>
+            <pre class="max-h-[480px] overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] leading-relaxed text-slate-200 border border-slate-800">${escapeHtml(pretty)}</pre>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="border-b border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${getSource(thing) ? `<span class="rounded-md bg-purple-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-purple-600 dark:text-purple-300">${escapeHtml(getSource(thing))}</span>` : ''}
+                ${asArray(thing['@type']).map((tp) => `<span class="rounded-md bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] text-indigo-600 dark:text-indigo-300">${escapeHtml(tp)}</span>`).join('')}
+              </div>
+              <h2 class="mt-1.5 text-base font-bold text-slate-900 dark:text-white">${escapeHtml(thing.title || '(Untitled Thing)')}</h2>
+              ${thing.id ? `<div class="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400 break-all">${escapeHtml(thing.id)}</div>` : ''}
+            </div>
+            <button id="btnCopyId" type="button" title="Copy Thing ID"
+              class="shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+              Copy ID
+            </button>
+          </div>
+
+          <div class="mt-3 flex gap-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+            <span><strong class="text-emerald-600 dark:text-emerald-400">${counts.p}</strong> properties</span>
+            <span><strong class="text-amber-600 dark:text-amber-400">${counts.a}</strong> actions</span>
+            <span><strong class="text-sky-600 dark:text-sky-400">${counts.e}</strong> events</span>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex overflow-x-auto border-b border-slate-200 px-2 dark:border-slate-800">
+          ${tabs.map((t) => `
+            <button type="button" data-tab="${t.id}"
+              class="inspector-tab shrink-0 border-b-2 px-3 py-2.5 text-xs font-medium transition ${
+                state.inspectorTab === t.id
+                  ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }">
+              ${escapeHtml(t.label)}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Tab Body -->
+        <div class="p-4">
+          ${bodyHtml}
+        </div>
+      `;
+
+      container.querySelectorAll('.inspector-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.inspectorTab = btn.dataset.tab;
+          renderInspector();
+        });
+      });
+
+      container.querySelectorAll('.jump-thing-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedId = btn.dataset.jumpKey;
+          state.inspectorTab = 'overview';
+          renderCatalogue();
+          renderInspector();
+          showToast('Jumped to linked Thing');
+        });
+      });
+
+      const copyIdBtn = document.getElementById('btnCopyId');
+      if (copyIdBtn) {
+        copyIdBtn.addEventListener('click', () => {
+          copyText(String(thing.id || thing.title || ''));
+          showToast('Copied Thing ID');
+        });
+      }
+
+      const copyJsonBtn = document.getElementById('btnCopyThingJson');
+      if (copyJsonBtn) {
+        copyJsonBtn.addEventListener('click', () => {
+          copyText(JSON.stringify(thing, null, 2));
+          showToast('Copied Thing JSON');
+        });
+      }
+    }
+
+    function renderAll() {
+      renderKpis();
+      syncFacetOptions();
+      renderCatalogue();
+      renderInspector();
+      syncViewButtons();
+    }
+
+    function syncViewButtons() {
+      const gridBtn = document.getElementById('viewGridBtn');
+      const tableBtn = document.getElementById('viewTableBtn');
+      const activeCls = 'inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white transition';
+      const inactiveCls = 'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition';
+      gridBtn.className = state.viewMode === 'grid' ? activeCls : inactiveCls;
+      tableBtn.className = state.viewMode === 'table' ? activeCls : inactiveCls;
+    }
+
+    // =========================================================================
+    // 5. IMPORT / EXPORT / CLIPBOARD / THEME / KEYBOARD
+    // =========================================================================
+    function parseThingsJson(rawText) {
+      const parsed = JSON.parse(rawText);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.things)) return parsed.things;
+        if (parsed.title || parsed.id || parsed.securityDefinitions || parsed.properties || parsed.actions || parsed.events) {
+          return [parsed];
+        }
+      }
+      throw new Error('Expected a JSON array of Thing Descriptions, a single Thing object, or { "things": [...] }.');
+    }
+
+    function applyJsonText(rawText) {
+      const errEl = document.getElementById('loaderError');
+      try {
+        const list = parseThingsJson(rawText);
+        errEl.classList.add('hidden');
+        state.things = list;
+        state.selectedId = list.length > 0 ? getThingKey(list[0], 0) : null;
+        state.inspectorTab = 'overview';
+        renderAll();
+        document.getElementById('loaderPanel').classList.add('hidden');
+        showToast(`Loaded ${list.length} Thing${list.length === 1 ? '' : 's'}`);
+      } catch (err) {
+        errEl.textContent = `Invalid JSON: ${err.message}`;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function initEvents() {
+      const loaderPanel = document.getElementById('loaderPanel');
+      const jsonArea = document.getElementById('jsonInputArea');
+
+      document.getElementById('btnToggleLoader').addEventListener('click', () => {
+        loaderPanel.classList.toggle('hidden');
+        if (!loaderPanel.classList.contains('hidden') && !jsonArea.value.trim()) {
+          jsonArea.value = JSON.stringify(state.things, null, 2);
+        }
+      });
+
+      document.getElementById('btnCloseLoader').addEventListener('click', () => {
+        loaderPanel.classList.add('hidden');
+      });
+
+      document.getElementById('btnFormatJson').addEventListener('click', () => {
+        const errEl = document.getElementById('loaderError');
+        try {
+          const formatted = JSON.stringify(JSON.parse(jsonArea.value), null, 2);
+          jsonArea.value = formatted;
+          errEl.classList.add('hidden');
+        } catch (err) {
+          errEl.textContent = `Cannot format invalid JSON: ${err.message}`;
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnApplyJson').addEventListener('click', () => {
+        applyJsonText(jsonArea.value);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset === 'minimal' ? MINIMAL_SAMPLE_THINGS : SAMPLE_HOMELAB_THINGS;
+          jsonArea.value = JSON.stringify(preset, null, 2);
+          applyJsonText(jsonArea.value);
+        });
+      });
+
+      document.getElementById('btnLoadSample').addEventListener('click', () => {
+        state.things = [...SAMPLE_HOMELAB_THINGS];
+        state.selectedId = getThingKey(state.things[0], 0);
+        jsonArea.value = JSON.stringify(state.things, null, 2);
+        renderAll();
+        showToast('Reset to homelab sample Things');
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.things, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'wot-things-td20.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported wot-things-td20.json');
+      });
+
+      // File upload & Drag-and-Drop
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          jsonArea.value = String(reader.result || '');
+          applyJsonText(jsonArea.value);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      const dropZone = document.getElementById('dropZone');
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drop-zone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-zone-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          jsonArea.value = String(reader.result || '');
+          applyJsonText(jsonArea.value);
+        };
+        reader.readAsText(file);
+      });
+
+      // Search & Filters
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        syncFacetOptions();
+        renderCatalogue();
+      });
+
+      document.getElementById('btnClearSearch').addEventListener('click', () => {
+        state.search = '';
+        searchInput.value = '';
+        syncFacetOptions();
+        renderCatalogue();
+      });
+
+      document.getElementById('filterSource').addEventListener('change', (e) => {
+        state.source = e.target.value;
+        syncFacetOptions();
+        renderCatalogue();
+      });
+
+      document.getElementById('filterSecurity').addEventListener('change', (e) => {
+        state.security = e.target.value;
+        syncFacetOptions();
+        renderCatalogue();
+      });
+
+      document.getElementById('filterSemanticType').addEventListener('change', (e) => {
+        state.semanticType = e.target.value;
+        syncFacetOptions();
+        renderCatalogue();
+      });
+
+      document.querySelectorAll('.cap-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cap = btn.dataset.capFilter;
+          if (state.caps.has(cap)) state.caps.delete(cap);
+          else state.caps.add(cap);
+          syncFacetOptions();
+          renderCatalogue();
+        });
+      });
+
+      const resetFilters = () => {
+        state.search = '';
+        state.source = '';
+        state.security = '';
+        state.semanticType = '';
+        state.caps.clear();
+        searchInput.value = '';
+        renderAll();
+      };
+
+      document.getElementById('btnResetFilters').addEventListener('click', resetFilters);
+      document.getElementById('btnEmptyReset').addEventListener('click', resetFilters);
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        renderCatalogue();
+      });
+
+      document.getElementById('viewGridBtn').addEventListener('click', () => {
+        state.viewMode = 'grid';
+        syncViewButtons();
+        renderCatalogue();
+      });
+
+      document.getElementById('viewTableBtn').addEventListener('click', () => {
+        state.viewMode = 'table';
+        syncViewButtons();
+        renderCatalogue();
+      });
+
+      // Theme Toggle
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+
+      // Delegated selection clicks for Thing cards and table rows
+      document.getElementById('catalogueColumn').addEventListener('click', (event) => {
+        const target = event.target.closest('[data-thing-key]');
+        if (!target) return;
+        state.selectedId = target.dataset.thingKey;
+        renderCatalogue();
+        renderInspector();
+        if (window.innerWidth < 1280) {
+          document.getElementById('inspectorCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      // Keyboard Shortcuts: '/' focuses search, 'Escape' clears search or closes loader
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName?.toLowerCase();
+        if (e.key === '/' && tag !== 'input' && tag !== 'textarea') {
+          e.preventDefault();
+          searchInput.focus();
+        } else if (e.key === 'Escape') {
+          if (!loaderPanel.classList.contains('hidden')) {
+            loaderPanel.classList.add('hidden');
+          } else if (state.search) {
+            state.search = '';
+            searchInput.value = '';
+            syncFacetOptions();
+            renderCatalogue();
+          }
+        }
+      });
+    }
+
+    // Boot
+    initEvents();
+    renderAll();
+  </script>
+</body>
+</html>

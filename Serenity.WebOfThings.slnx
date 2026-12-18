@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="LICENSE.txt" />
+    <File Path="README.md" />
+    <File Path="w3c-wot-browser.html" />
+  </Folder>
+  <Project Path="src/Serenity.WebOfThings/Serenity.WebOfThings.csproj" />
+  <Project Path="tests/Serenity.WebOfThings.Tests/Serenity.WebOfThings.Tests.csproj" />
+</Solution>
